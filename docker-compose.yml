@@ -1,0 +1,60 @@
+version: '3.8'
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: zabbix-mysql
+    environment:
+      MYSQL_DATABASE: zabbix
+      MYSQL_USER: zabbix
+      MYSQL_PASSWORD: StrongPassword123!
+      MYSQL_ROOT_PASSWORD: RootPassword123!
+    volumes:
+      - mysql-data:/var/lib/mysql
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_bin
+
+  zabbix-server:
+    image: zabbix/zabbix-server-mysql:ubuntu-6.0-latest
+    container_name: zabbix-server
+    environment:
+      DB_SERVER_HOST: mysql
+      MYSQL_DATABASE: zabbix
+      MYSQL_USER: zabbix
+      MYSQL_PASSWORD: StrongPassword123!
+    ports:
+      - "10051:10051"
+    depends_on:
+      - mysql
+    restart: unless-stopped
+
+  zabbix-web:
+    image: zabbix/zabbix-web-apache-mysql:ubuntu-6.0-latest
+    container_name: zabbix-web
+    environment:
+      DB_SERVER_HOST: mysql
+      MYSQL_DATABASE: zabbix
+      MYSQL_USER: zabbix
+      MYSQL_PASSWORD: StrongPassword123!
+      ZBX_SERVER_HOST: zabbix-server
+      PHP_TZ: America/New_York
+    ports:
+      - "80:8080"
+    depends_on:
+      - mysql
+      - zabbix-server
+    restart: unless-stopped
+
+  zabbix-agent:
+    image: zabbix/zabbix-agent:ubuntu-6.0-latest
+    container_name: zabbix-agent
+    environment:
+      ZBX_HOSTNAME: "Zabbix server"
+      ZBX_SERVER_HOST: zabbix-server
+    ports:
+      - "10050:10050"
+    restart: unless-stopped
+
+volumes:
+  mysql-data:
